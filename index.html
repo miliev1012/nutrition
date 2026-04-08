@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calories</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #f0ead8;
+      --surface: #faf7f0;
+      --surface2:#e8e2d0;
+      --border:  #cec8b4;
+      --text:    #2c2416;
+      --mid:     #7a6e5c;
+      --dim:     #b0a898;
+      --gold:    #5c6b2e;
+      --green:   #4a7c3f;
+      --radius:  16px;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(240,234,216,0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px 0;
+    }
+
+    .hdr-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .hdr-brand {
+      font-family: 'Fraunces', serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .hdr-brand em { color: var(--gold); font-style: normal; }
+
+    .hdr-date {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--mid);
+      letter-spacing: 0.04em;
+    }
+
+    .tab-nav {
+      display: flex;
+      margin: 0 -20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      padding: 11px 0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--dim);
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* ── MAIN ── */
+    main { max-width: 520px; margin: 0 auto; padding: 24px 16px; }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: panelIn 0.22s ease; }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── WEEK TAB ── */
+    .week-range {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 16px;
+      padding-left: 2px;
+    }
+
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+    }
+
+    .day-card.today {
+      border-color: rgba(92,107,46,0.55);
+      box-shadow: 0 0 0 1px rgba(92,107,46,0.12), 0 4px 24px rgba(92,107,46,0.08);
+    }
+
+    .day-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .day-hdr-left { display: flex; align-items: center; gap: 8px; }
+
+    .today-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--gold);
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 6px rgba(92,107,46,0.6);
+    }
+
+    .day-name {
+      font-family: 'Fraunces', serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .day-date { font-size: 12px; color: var(--mid); font-weight: 300; }
+
+    .day-total {
+      font-family: 'Fraunces', serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .day-meals { padding: 4px 16px 6px; }
+
+    .day-meal {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .day-meal:last-child { border-bottom: none; padding-bottom: 8px; }
+
+    .day-meal-icon { font-size: 13px; width: 20px; text-align: center; flex-shrink: 0; opacity: 0.75; }
+
+    .day-meal-name { flex: 1; font-size: 13px; color: var(--text); font-weight: 400; }
+
+    .day-meal-kcal {
+      font-family: 'Fraunces', serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--dim);
+      white-space: nowrap;
+    }
+
+    /* ── MEALS TAB ── */
+    .lib-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+    }
+
+    .lib-card-hdr {
+      padding: 20px 20px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lib-card-title {
+      font-family: 'Fraunces', serif;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .cat-filter {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+    }
+
+    .filter-pill {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: 'Outfit', sans-serif;
+      color: var(--mid);
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.03em;
+    }
+
+    .filter-pill.active,
+    .filter-pill:hover {
+      background: rgba(92,107,46,0.1);
+      border-color: rgba(92,107,46,0.4);
+      color: var(--gold);
+    }
+
+    #libList { padding: 0 20px 12px; }
+
+    .lib-cat-hdr {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      padding: 8px 0 6px;
+      margin-top: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lib-cat-hdr:first-child { margin-top: 4px; }
+
+    /* ── SEARCH ── */
+    .search-wrap {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 34px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--dim);
+      font-size: 15px;
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px 10px 36px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-input:focus { border-color: var(--gold); }
+    .search-input::placeholder { color: var(--dim); }
+
+    .search-empty {
+      text-align: center;
+      padding: 28px 20px;
+      font-size: 13px;
+      color: var(--dim);
+      font-style: italic;
+    }
+
+    /* ── LIBRARY ENTRIES ── */
+    .lib-entry {
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .lib-entry:last-child { border-bottom: none; }
+
+    .lib-entry:hover .lib-entry-name { color: var(--gold); }
+
+    .lib-entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lib-entry-name {
+      font-size: 14px;
+      font-weight: 500;
+      flex: 1;
+      transition: color 0.15s;
+    }
+
+    .lib-entry-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lib-entry-kcal {
+      font-family: 'Fraunces', serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .lib-entry-chevron {
+      color: var(--dim);
+      font-size: 14px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+      margin-top: 1px;
+    }
+
+    .lib-entry.open .lib-entry-chevron { transform: rotate(90deg); }
+
+    .lib-entry-notes {
+      display: none;
+      font-size: 12px;
+      color: var(--mid);
+      font-weight: 300;
+      line-height: 1.65;
+      margin-top: 8px;
+      padding-left: 2px;
+    }
+
+    .lib-entry.open .lib-entry-notes {
+      display: block;
+      animation: notesReveal 0.15s ease;
+    }
+
+    @keyframes notesReveal {
+      from { opacity: 0; transform: translateY(-3px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .entry-icon { margin-right: 5px; font-size: 13px; }
+
+    .entry-cat-tag {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .recipe-link {
+      display: inline-block;
+      margin-top: 9px;
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      opacity: 0.7;
+      transition: opacity 0.15s;
+    }
+    .recipe-link:hover { opacity: 1; text-decoration: underline; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    @media (max-width: 380px) {
+      .day-name { font-size: 14px; }
+      .day-total { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-top">
+    <div class="hdr-brand">Cal<em>.</em></div>
+    <div class="hdr-date" id="hdrDate"></div>
+  </div>
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('week', this)">Week</button>
+    <button class="tab-btn" onclick="switchTab('meals', this)">Meals</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ══ WEEK ══ -->
+  <div class="panel active" id="tab-week">
+    <div class="week-range" id="weekRange"></div>
+    <div id="weekGrid"></div>
+  </div>
+
+  <!-- ══ MEALS ══ -->
+  <div class="panel" id="tab-meals">
+    <div class="lib-card">
+      <div class="lib-card-hdr">
+        <div class="lib-card-title">Meal Library</div>
+        <div class="cat-filter">
+          <button class="filter-pill active" onclick="setFilter('all', this)">All</button>
+          <button class="filter-pill" onclick="setFilter('breakfast', this)">Breakfast</button>
+          <button class="filter-pill" onclick="setFilter('lunch', this)">Lunch</button>
+          <button class="filter-pill" onclick="setFilter('dinner', this)">Dinner</button>
+          <button class="filter-pill" onclick="setFilter('snack', this)">Snacks</button>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input class="search-input" type="text" id="searchInput"
+               placeholder="Search meals or ingredients…" oninput="onSearch()" />
+      </div>
+      <div id="libList"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── MEALS DATA ───────────────────────────────────────────────────────────────
+const MEALS = [
+
+  // ── BREAKFAST ─────────────────────────────────────────────────────────────
+  { id: 'm1',  name: 'Egg Taco',
+    kcal: 370, cat: 'breakfast',
+    notes: '2 eggs scrambled, 1 flour wrap, sautéed peppers + onion · Cook eggs 2 min medium heat · Options: swap wrap for pita, add hot sauce or avocado' },
+
+  { id: 'm2',  name: 'Scrambled Eggs + Toast',
+    kcal: 380, cat: 'breakfast',
+    notes: '3 eggs + 1 tsp butter, 1 slice toast · Low heat, stir slowly for creamy texture · Options: add cheddar (+80 kcal), smoked salmon, chives, or salsa' },
+
+  { id: 'm3',  name: 'Oatmeal + Banana',
+    kcal: 350, cat: 'breakfast',
+    notes: '60g oats boiled 5 min in water or milk, 1 banana · Add-ins: cinnamon, 1 tsp honey, 1 tbsp peanut butter, or berries · Prep-ahead: overnight oats (no cooking)' },
+
+  { id: 'm4',  name: 'Greek Yogurt + Fruit',
+    kcal: 320, cat: 'breakfast',
+    notes: '200g full-fat Greek yogurt, handful mixed berries, 10g walnuts · Options: drizzle honey, add granola (+80 kcal), chia seeds, or swap berries for banana' },
+
+  { id: 'm5',  name: 'Omelette + Veggies',
+    kcal: 310, cat: 'breakfast',
+    notes: '3 eggs, diced peppers, spinach, mushrooms · Cook medium heat 4 min · Options: fold in feta (+60 kcal), ham, herbs, or sun-dried tomatoes · Lightest breakfast' },
+
+  { id: 'm32', name: 'Boiled Eggs + Toast + Tomato',
+    kcal: 325, cat: 'breakfast',
+    notes: '2 eggs boiled 7-8 min, 2 slices toast, sliced tomato · Drizzle with olive oil + flaky salt · Options: add avocado, hummus, or sliced cucumber' },
+
+  { id: 'm33', name: 'Cottage Cheese + Rice Cakes',
+    kcal: 300, cat: 'breakfast',
+    notes: '200g cottage cheese, 2 rice cakes, berries · Options: sweet — add honey + cinnamon; savory — olive oil + herbs + cucumber · Lowest calorie breakfast' },
+
+  { id: 'm34', name: 'Yogurt + Oats + Honey',
+    kcal: 360, cat: 'breakfast',
+    notes: '150g yogurt, 40g dry oats, 1 tsp honey · No cooking — mix and eat or prep the night before · Add banana or berries to bulk it up without many calories' },
+
+  { id: 'm45', name: 'Fried Egg on Rice',
+    kcal: 380, cat: 'breakfast',
+    notes: '60g rice cooked, 1-2 fried eggs on top · Add: soy sauce, few drops sesame oil, spring onion · Yesterday\'s leftover rice works perfectly · Ready in 5 min' },
+
+  { id: 'm46', name: 'Avocado Toast + Egg',
+    kcal: 420, cat: 'breakfast',
+    notes: '½ avocado mashed on 1 thick toast, 1 egg (poached or fried) · Season: chili flakes, lemon juice, flaky salt · Options: add smoked salmon, cherry tomatoes' },
+
+  // ── LUNCH ─────────────────────────────────────────────────────────────────
+  { id: 'm6',  name: 'Salad + Smoked Meat',
+    kcal: 420, cat: 'lunch',
+    notes: 'Large green salad, 100g smoked chicken or turkey breast · Dressing: olive oil + lemon juice, or yogurt + garlic + herbs · Add olives, cucumber, cherry tomatoes' },
+
+  { id: 'm7',  name: 'Chicken Wrap',
+    kcal: 480, cat: 'lunch',
+    notes: '150g baked chicken sliced thin, 1 tortilla, lettuce + tomato + cucumber · Options: add hummus, light tzatziki, or avocado · Can use canned tuna instead of chicken' },
+
+  { id: 'm8',  name: 'Rice + Chicken + Veggies',
+    kcal: 520, cat: 'lunch',
+    notes: '60g rice boiled, 150g chicken breast baked · Any veg works: broccoli, peas, corn, green beans · Season: paprika + garlic + olive oil · Classic bulk meal' },
+
+  { id: 'm9',  name: 'Tuna Salad',
+    kcal: 380, cat: 'lunch',
+    notes: '150g canned tuna drained, mixed greens, cucumber, olives, cherry tomatoes · Dress: olive oil + lemon — skip mayo · Options: add boiled egg, capers, red onion' },
+
+  { id: 'm10', name: 'Chicken Bowl',
+    kcal: 450, cat: 'lunch',
+    notes: '150g baked chicken, 100g sweet potato boiled, greens + cucumber · Great for meal prep — batch cook 4 chicken breasts and use over 3 days · Add any sauce' },
+
+  { id: 'm20', name: 'Baked Chicken + Rice + Broccoli',
+    kcal: 475, cat: 'lunch',
+    notes: '150g chicken breast baked 200°C · 25 min, 60g rice boiled, 150g broccoli steamed 8 min · Season chicken: olive oil + garlic + paprika + salt before baking' },
+
+  { id: 'm24', name: 'Baked Pork Loin + Potato + Salad',
+    kcal: 445, cat: 'lunch',
+    notes: '150g pork loin baked 200°C · 30 min, 200g potato boiled, mixed greens · Season pork: paprika + garlic + olive oil · Can substitute chicken breast at same calories' },
+
+  { id: 'm25', name: 'Tuna + Pasta + Peppers',
+    kcal: 475, cat: 'lunch',
+    notes: '150g canned tuna, 60g pasta boiled, peppers sautéed in olive oil · Toss together with chili flakes + lemon · Fast: ready same time as pasta cooks (10 min)' },
+
+  { id: 'm27', name: 'Baked Chicken + Couscous + Peppers',
+    kcal: 435, cat: 'lunch',
+    notes: '150g chicken baked 200°C · 25 min, 60g couscous (pour boiling water, cover 5 min — no stove needed), roasted peppers alongside chicken in oven' },
+
+  { id: 'm31', name: 'Baked Chicken + Quinoa + Veggies',
+    kcal: 480, cat: 'lunch',
+    notes: '150g chicken baked, 60g quinoa boiled 15 min (rinse first), zucchini + carrots · Quinoa = complete protein, more nutritious than rice · Good swap' },
+
+  { id: 'm47', name: 'Rice + Ground Beef + Veggies',
+    kcal: 540, cat: 'lunch',
+    notes: '60g rice boiled, 150g lean ground beef pan-fried 8 min, peppers + onion cooked in · Season: cumin + paprika + garlic + salt · Highest calorie lunch — very filling' },
+
+  { id: 'm48', name: 'Baked Potato + Cottage Cheese',
+    kcal: 420, cat: 'lunch',
+    notes: '250g whole potato baked 200°C · 50 min (or microwave 8 min, pierce first), 100g cottage cheese on top, side salad · Simpler than it sounds, great texture' },
+
+  // ── DINNER ────────────────────────────────────────────────────────────────
+  { id: 'm11', name: 'Arab Bread Cheeseburger',
+    kcal: 520, cat: 'dinner',
+    notes: '120g lean beef patty baked 200°C · 18 min or pan-grilled 4 min each side, 1 pita, lettuce + tomato + pickles + onion · Light sauce: mustard, light mayo, or sriracha' },
+
+  { id: 'm12', name: 'Baked Chicken + Sweet Potato',
+    kcal: 450, cat: 'dinner',
+    notes: '150g chicken + 200g sweet potato in same oven tray at 200°C · 30-35 min — no extra prep · Drizzle olive oil + salt on both · Quick weekday dinner' },
+
+  { id: 'm13', name: 'Baked Chicken + Pasta + Olive Oil',
+    kcal: 490, cat: 'dinner',
+    notes: '150g chicken baked 200°C · 25 min, 60g pasta boiled, 1 tbsp olive oil + 1 garlic clove sautéed + fresh parsley · Simplest pasta dinner, ready in 25 min total' },
+
+  { id: 'm14', name: 'Baked Fish + Steamed Veggies',
+    kcal: 380, cat: 'dinner',
+    notes: '200g cod, tilapia, or pangasius baked 200°C · 18 min, any veg steamed · Season fish: lemon juice + dried herbs + olive oil · Lightest dinner on the list' },
+
+  { id: 'm15', name: 'Steak + Salad',
+    kcal: 520, cat: 'dinner',
+    notes: '150g beef steak (sirloin or rump) · Pan or grill: 3-4 min each side for medium · Rest 3 min before slicing · Large salad with olive oil + balsamic dressing' },
+
+  { id: 'm21', name: 'Baked Salmon + Potatoes + Cucumber',
+    kcal: 500, cat: 'dinner',
+    notes: '150g salmon baked 200°C · 15 min, 200g potato boiled, fresh cucumber salad · Variants: lemon + dill, teriyaki glaze (soy + honey), or simple salt + pepper · Rich in omega-3' },
+
+  { id: 'm22', name: 'Baked Cod + Rice + Green Beans',
+    kcal: 460, cat: 'dinner',
+    notes: '200g cod baked 200°C · 18 min, 60g rice boiled, 100g green beans steamed · Cod is very lean — can increase to 250g without significant calorie change' },
+
+  { id: 'm23', name: 'Baked Chicken Thighs + Pasta + Tomato',
+    kcal: 550, cat: 'dinner',
+    notes: '150g chicken thighs baked 200°C · 30 min (more flavor + fat than breast), 60g pasta boiled, cherry tomatoes + olive oil · Options: add olives, capers, or basil' },
+
+  { id: 'm26', name: 'Baked Beef Patties + Rice + Salad',
+    kcal: 590, cat: 'dinner',
+    notes: '150g lean beef formed into 2 patties, bake 200°C · 20 min, 60g rice, side salad · Batch tip: make 6-8 patties, freeze the rest, reheat from frozen in 25 min' },
+
+  { id: 'm28', name: 'Baked Turkey + Sweet Potato + Spinach',
+    kcal: 460, cat: 'dinner',
+    notes: '150g turkey breast baked 200°C · 25 min, 200g sweet potato boiled or baked alongside · Wilt spinach in pan with garlic 2 min · Season turkey: herbs + lemon zest' },
+
+  { id: 'm29', name: 'Baked Chicken + Lentils + Greens',
+    kcal: 490, cat: 'dinner',
+    notes: '150g chicken baked, 80g green/brown lentils boiled 20 min (no soaking needed), handful spinach · Highest fiber + protein combo · Very filling, good if hungry nights' },
+
+  { id: 'm30', name: 'Baked Fish + Potato + Tomato Salad',
+    kcal: 420, cat: 'dinner',
+    notes: '200g white fish baked, 150g potato boiled, tomato + cucumber + olive oil + oregano · Second lightest dinner · Use any white fish — tilapia, cod, hake all work' },
+
+  { id: 'm49', name: 'Baked Pork Chops + Rice + Cabbage Salad',
+    kcal: 510, cat: 'dinner',
+    notes: '150g pork chops baked 200°C · 25 min, 60g rice boiled, shredded cabbage with vinegar + olive oil dressing · Budget-friendly · Season chops: garlic + paprika + cumin' },
+
+  { id: 'm50', name: 'Turkey Meatballs + Rice',
+    kcal: 480, cat: 'dinner',
+    notes: '150g turkey mince formed into 8-10 small balls, bake 200°C · 20 min, 60g rice · Sauce: 1 small can crushed tomato + garlic + oregano simmered 10 min · Great batch meal' },
+
+  { id: 'm51', name: 'Baked Mackerel + Potatoes',
+    kcal: 520, cat: 'dinner',
+    notes: '200g mackerel fillet (fresh or frozen) baked with lemon slices 200°C · 18 min, 200g potato boiled · Very rich in omega-3 · Budget-friendly, often cheaper than salmon' },
+
+  // ── SNACKS ────────────────────────────────────────────────────────────────
+  { id: 'm16', name: 'Apple + Peanut Butter',
+    kcal: 200, cat: 'snack',
+    notes: '1 apple sliced, 1 tbsp natural peanut butter · Options: almond butter, cashew butter, or tahini · Add cinnamon on the apple for extra flavor' },
+
+  { id: 'm17', name: 'Greek Yogurt',
+    kcal: 150, cat: 'snack',
+    notes: '150g plain full-fat Greek yogurt · Eat plain or top with: berries, honey, cinnamon, or seeds · 12-15g protein per serving · One of the cleanest snacks' },
+
+  { id: 'm18', name: 'Mixed Nuts',
+    kcal: 180, cat: 'snack',
+    notes: '~25g mix: almonds, walnuts, cashews, hazelnuts · Pre-portion into small bags for portion control · Filling due to fat + protein combo · Keep at desk' },
+
+  { id: 'm19', name: 'Banana',
+    kcal:  90, cat: 'snack',
+    notes: '1 medium banana · Fast natural energy · Good pre-workout · Pair with 1 boiled egg for a protein-balanced snack (+70 kcal) · Lowest calorie snack' },
+
+  { id: 'm35', name: '2 Boiled Eggs',
+    kcal: 140, cat: 'snack',
+    notes: 'Boil 7-8 min for set yolk · Prep a batch of 6, keep in fridge up to 5 days · Season: flaky salt + paprika or everything bagel seasoning · 12g protein' },
+
+  { id: 'm36', name: 'Rice Cake + Peanut Butter',
+    kcal: 225, cat: 'snack',
+    notes: '2 rice cakes, 1.5 tbsp peanut butter · Add banana slices for sweetness · Options: use almond butter or tahini · Good mid-afternoon pick-up' },
+
+  { id: 'm37', name: 'Cucumber + Hummus',
+    kcal: 120, cat: 'snack',
+    notes: '1 whole cucumber sliced into sticks, 3 tbsp hummus for dipping · Very light and refreshing · Good when you just need something without adding much · Lowest calorie' },
+
+  { id: 'm38', name: 'Cottage Cheese + Honey',
+    kcal: 150, cat: 'snack',
+    notes: '150g cottage cheese, 1 tsp honey · Sweet version: add berries + cinnamon · Savory version: olive oil + herbs + cucumber · Versatile, high protein' },
+
+  { id: 'm39', name: 'Protein Bar',
+    kcal: 220, cat: 'snack',
+    notes: 'Aim for: ≥20g protein, ≤25g carbs, ≤10g sugar · Good brands: Quest, Grenade, PhD · Useful when away from home · Check labels — quality varies widely' },
+
+  { id: 'm40', name: 'Carrot + Hummus',
+    kcal: 160, cat: 'snack',
+    notes: '2 medium carrots cut into sticks, 3 tbsp hummus · High fiber, keeps you full · Can prep and store sticks in water in fridge for the week · Satisfying crunch' },
+
+  { id: 'm41', name: 'Sliced Turkey Rolls',
+    kcal: 150, cat: 'snack',
+    notes: '100g sliced turkey breast, roll each slice with light cream cheese or thin avocado · Zero cooking · Options: add mustard inside, cucumber strip, or a strip of red pepper' },
+
+  { id: 'm42', name: 'String Cheese + Apple',
+    kcal: 160, cat: 'snack',
+    notes: '1 string cheese stick, 1 small apple · Balanced: protein + fat from cheese, natural carbs from apple · Good travel snack, no prep needed' },
+
+  { id: 'm43', name: 'Edamame',
+    kcal: 155, cat: 'snack',
+    notes: '150g frozen edamame pods, boil 5 min, drain + salt generously · 13g plant protein per serving — one of the best plant-based options · Season: soy sauce or chili flakes' },
+
+  { id: 'm44', name: 'Tuna on Rice Cake',
+    kcal: 175, cat: 'snack',
+    notes: '80g canned tuna, 2 rice cakes · Season tuna: lemon + pepper + olive oil or light mayo + capers · Fast and filling · Options: add thin cucumber or avocado on top' },
+
+  { id: 'm52', name: 'Smoked Salmon + Rice Cake',
+    kcal: 190, cat: 'snack',
+    notes: '50g smoked salmon on 2 rice cakes + light cream cheese · Add capers + lemon · Rich in omega-3 · Feels premium for a snack · No cooking, 1 min prep' },
+
+  { id: 'm53', name: 'Boiled Potato + Salt',
+    kcal: 130, cat: 'snack',
+    notes: '150g small potato boiled 15-20 min · Surprisingly filling clean carb · Season with flaky salt · Optional: +1 tsp butter or sour cream (+40-60 kcal) · Budget-friendly' },
+
+  // ── NEW BREAKFAST ─────────────────────────────────────────────────────────
+  { id: 'm54', name: 'Smoked Salmon Scrambled Eggs',
+    kcal: 420, cat: 'breakfast',
+    notes: '3 eggs scrambled low and slow (pull off heat while still glossy), 50g smoked salmon folded in at the end, 1 slice toast · Add: capers, dill, cream cheese on toast · Rich in omega-3' },
+
+  { id: 'm55', name: 'Protein Pancakes',
+    kcal: 370, cat: 'breakfast',
+    notes: '2 eggs + 1 ripe banana mashed + 30g rolled oats blended — no flour, no sugar · Cook small pancakes medium heat 2-3 min each side · Top with berries, honey, or yogurt · Naturally gluten-free, very filling' },
+
+  { id: 'm56', name: 'Poached Eggs + Smoked Salmon + Toast',
+    kcal: 400, cat: 'breakfast',
+    notes: '2 eggs poached (simmering water + splash vinegar, swirl then slide egg in gently, 3 min), 40g smoked salmon, 1 toast · Feels gourmet but same effort as boiled eggs once you practice' },
+
+  // ── NEW LUNCH ─────────────────────────────────────────────────────────────
+  { id: 'm57', name: 'Tuna Stuffed Avocado',
+    kcal: 380, cat: 'lunch',
+    notes: '150g canned tuna + lemon juice + pepper + capers mixed, pile into 1 halved avocado · Options: add light mayo, red onion, mustard · Zero cooking, 3 min prep · High healthy fats + protein' },
+
+  { id: 'm58', name: 'Chickpea Salad',
+    kcal: 360, cat: 'lunch',
+    notes: '1 can chickpeas rinsed, cucumber, tomato, red onion, 30g feta, olive oil + lemon + oregano · No cooking, 5 min prep · Add canned tuna (+100 kcal) or boiled egg for more protein · High fiber, very filling' },
+
+  { id: 'm59', name: 'Sweet Potato + Ground Beef Bowl',
+    kcal: 520, cat: 'lunch',
+    notes: '200g sweet potato baked 200°C · 50 min (or microwave 8 min — pierce first), 150g lean ground beef pan-fried with onion + paprika + garlic · Scoop beef into potato · Top: sour cream, salsa, or cheese' },
+
+  { id: 'm60', name: 'Ground Turkey Bowl + Rice',
+    kcal: 510, cat: 'lunch',
+    notes: '150g lean ground turkey pan-fried 8 min, 60g rice, corn + bell pepper cooked in · Season: cumin + chili powder + garlic · Mexican-inspired · Great meal prep — makes 3 portions at once' },
+
+  // ── NEW DINNER ────────────────────────────────────────────────────────────
+  { id: 'm61', name: 'Baked Shrimp + Rice + Garlic',
+    kcal: 400, cat: 'dinner',
+    notes: '150g shrimp tossed in olive oil + garlic + paprika + lemon, bake 200°C · 12 min, 60g rice boiled · Very fast (shrimp cook in 12 min), high protein, low fat · Options: chili flakes, butter finish' },
+
+  { id: 'm62', name: 'Greek Chicken Souvlaki + Pita',
+    kcal: 530, cat: 'dinner',
+    notes: '150g chicken cubed, marinate in olive oil + lemon + oregano + garlic (even 10 min works), bake 200°C · 20 min or grill · Serve in 1 pita with tzatziki + sliced tomato + red onion' },
+
+  { id: 'm63', name: 'Beef Stir-Fry + Rice',
+    kcal: 520, cat: 'dinner',
+    notes: '150g beef strips + peppers + broccoli on very high heat, 5-6 min total · Sauce: 2 tbsp soy sauce + 1 tsp sesame oil + garlic + ginger · 60g rice · Key: very hot pan, do not overcrowd, move constantly' },
+
+  { id: 'm64', name: 'Baked Lamb Chops + Potato',
+    kcal: 560, cat: 'dinner',
+    notes: '2 lamb chops (~150g) seasoned with rosemary + garlic + olive oil + salt, bake 200°C · 20 min or grill 5 min each side, 200g potato boiled · Richer flavor than chicken or pork — good for weekends' },
+
+  { id: 'm65', name: 'Roasted Veg + Chicken',
+    kcal: 440, cat: 'dinner',
+    notes: '150g chicken + zucchini + peppers + broccoli + red onion all on one tray · Drizzle olive oil + Italian herbs + salt · Bake 200°C · 30 min · Minimal prep — just chop and roast everything together' },
+
+  { id: 'm66', name: 'Baked Chicken Drumsticks + Rice',
+    kcal: 490, cat: 'dinner',
+    notes: '2-3 chicken drumsticks baked 200°C · 35 min (bone-in takes longer), 60g rice · Season: garlic powder + paprika + olive oil + salt · Crispy skin, juicy inside · Very cheap cut, budget-friendly' },
+
+  // ── NEW SNACKS ────────────────────────────────────────────────────────────
+  { id: 'm67', name: 'Greek Yogurt + Honey + Walnuts',
+    kcal: 200, cat: 'snack',
+    notes: '150g Greek yogurt, 1 tsp honey, 10g walnuts · Simple upgrade from plain yogurt · ~14g protein · One of the best balanced snacks — protein + healthy fat + natural sugar' },
+
+  { id: 'm68', name: 'Dark Chocolate + Almonds',
+    kcal: 210, cat: 'snack',
+    notes: '2 squares (20g) dark chocolate 70%+, 10g almonds (~10 nuts) · Satisfies sweet cravings without a spike · The fat + fiber combo keeps you full · Keep a small bar at desk for emergencies' },
+
+  { id: 'm69', name: 'Banana Protein Smoothie',
+    kcal: 280, cat: 'snack',
+    notes: '1 banana + 150g yogurt + 100ml milk blended · No protein powder needed (~15g protein naturally) · Add: handful berries, 1 tsp peanut butter, or honey · Quick post-workout or pre-lunch snack · 2 min prep' },
+];
+
+// ─── MEAL META (icons + recipe links) ─────────────────────────────────────────
+const MEAL_META = {
+  'm1' : { icon: '🌮' },
+  'm2' : { icon: '🍳', link: 'https://www.inspiredtaste.net/26600/scrambled-eggs-recipe/' },
+  'm3' : { icon: '🥣', link: 'https://www.tasteofhome.com/recipes/brown-sugar-banana-oatmeal/' },
+  'm4' : { icon: '🫙', link: 'https://gratefulgrazer.com/greek-yogurt-bowls/' },
+  'm5' : { icon: '🍳', link: 'https://feelgoodfoodie.net/recipe/veggie-omelet/' },
+  'm32': { icon: '🥚' },
+  'm33': { icon: '🧀' },
+  'm34': { icon: '🥛' },
+  'm45': { icon: '🍳' },
+  'm46': { icon: '🥑', link: 'https://www.inspiredtaste.net/37119/avocado-toast-with-egg/' },
+  'm54': { icon: '🍳' },
+  'm55': { icon: '🥞' },
+  'm56': { icon: '🥚' },
+  'm6' : { icon: '🥗' },
+  'm7' : { icon: '🌯' },
+  'm8' : { icon: '🍚', link: 'https://www.tasteofhome.com/recipes/chicken-rice-bowl/' },
+  'm9' : { icon: '🐟' },
+  'm10': { icon: '🍗' },
+  'm20': { icon: '🍗', link: 'https://www.gimmesomeoven.com/baked-chicken-breast/' },
+  'm24': { icon: '🥩', link: 'https://recipeteacher.com/best-damn-oven-roasted-pork-loin/' },
+  'm25': { icon: '🐟', link: 'https://www.budgetbytes.com/tuna-red-pepper-pasta/' },
+  'm27': { icon: '🍗' },
+  'm31': { icon: '🍗' },
+  'm47': { icon: '🍚' },
+  'm48': { icon: '🥔' },
+  'm57': { icon: '🥑' },
+  'm58': { icon: '🫘' },
+  'm59': { icon: '🍠' },
+  'm60': { icon: '🦃' },
+  'm11': { icon: '🍔' },
+  'm12': { icon: '🍗', link: 'https://www.gimmesomeoven.com/baked-chicken-breast/' },
+  'm13': { icon: '🍝' },
+  'm14': { icon: '🐟' },
+  'm15': { icon: '🥩', link: 'https://natashaskitchen.com/pan-seared-steak/' },
+  'm21': { icon: '🐟', link: 'https://www.themediterraneandish.com/lemon-garlic-salmon-recipe/' },
+  'm22': { icon: '🐟', link: 'https://minimalistbaker.com/easy-baked-cod-with-spring-vegetables/' },
+  'm23': { icon: '🍗' },
+  'm26': { icon: '🥩' },
+  'm28': { icon: '🦃', link: 'https://www.budgetbytes.com/roasted-turkey-breast-recipe/' },
+  'm29': { icon: '🍗', link: 'https://www.serves4.com/chicken-and-lentil-recipe.html' },
+  'm30': { icon: '🐟' },
+  'm49': { icon: '🥩' },
+  'm50': { icon: '🦃', link: 'https://therecipecritic.com/baked-turkey-meatballs/' },
+  'm51': { icon: '🐟' },
+  'm61': { icon: '🦐' },
+  'm62': { icon: '🥙' },
+  'm63': { icon: '🥩' },
+  'm64': { icon: '🍖' },
+  'm65': { icon: '🍗' },
+  'm66': { icon: '🍗' },
+  'm16': { icon: '🍎' },
+  'm17': { icon: '🥛' },
+  'm18': { icon: '🥜' },
+  'm19': { icon: '🍌' },
+  'm35': { icon: '🥚' },
+  'm36': { icon: '🍘' },
+  'm37': { icon: '🥒' },
+  'm38': { icon: '🧀' },
+  'm39': { icon: '💪' },
+  'm40': { icon: '🥕' },
+  'm41': { icon: '🦃' },
+  'm42': { icon: '🧀' },
+  'm43': { icon: '🫛' },
+  'm44': { icon: '🐟' },
+  'm52': { icon: '🐟' },
+  'm53': { icon: '🥔' },
+  'm67': { icon: '🥛' },
+  'm68': { icon: '🍫' },
+  'm69': { icon: '🥤' },
+};
+
+// ─── WEEK PLAN ────────────────────────────────────────────────────────────────
+// Index 0 = Monday, 6 = Sunday. Update meal IDs to change the week.
+const WEEK_PLAN = [
+  { breakfast: 'm5',  lunch: 'm20', dinner: 'm21', snack: 'm17'  }, // Monday
+  { breakfast: 'm2',  lunch: 'm9',  dinner: 'm22', snack: 'm16'  }, // Tuesday
+  { breakfast: 'm4',  lunch: 'm27', dinner: 'm11', snack: 'm35'  }, // Wednesday
+  { breakfast: 'm32', lunch: 'm24', dinner: 'm28', snack: 'm40'  }, // Thursday
+  { breakfast: 'm3',  lunch: 'm6',  dinner: 'm26', snack: 'm18'  }, // Friday
+  { breakfast: 'm1',  lunch: 'm31', dinner: 'm15', snack: 'm19'  }, // Saturday
+  { breakfast: 'm34', lunch: 'm7',  dinner: 'm29', snack: 'm44'  }, // Sunday
+];
+
+// ─── WEEK RENDER ─────────────────────────────────────────────────────────────
+const DAY_NAMES  = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const SLOT_ICONS = { breakfast: '🌅', lunch: '☀️', dinner: '🌙', snack: '🍎' };
+const MEAL_MAP   = Object.fromEntries(MEALS.map(m => [m.id, m]));
+
+function getMondayDate() {
+  const today = new Date();
+  const dow = today.getDay();
+  const offset = dow === 0 ? -6 : 1 - dow;
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + offset);
+  return monday;
+}
+
+function renderWeek() {
+  const today    = new Date();
+  const todayStr = today.toISOString().slice(0, 10);
+  const monday   = getMondayDate();
+
+  const dates = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+
+  const from = dates[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const to   = dates[6].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  document.getElementById('weekRange').textContent = from + ' – ' + to;
+
+  let html = '';
+
+  WEEK_PLAN.forEach((plan, i) => {
+    const d       = dates[i];
+    const dateStr = d.toISOString().slice(0, 10);
+    const isToday = dateStr === todayStr;
+    const dateLabel = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+    const total = ['breakfast','lunch','dinner','snack'].reduce((sum, slot) => {
+      const m = MEAL_MAP[plan[slot]];
+      return sum + (m ? m.kcal : 0);
+    }, 0);
+
+    html += `<div class="day-card${isToday ? ' today' : ''}">
+      <div class="day-hdr">
+        <div class="day-hdr-left">
+          ${isToday ? '<span class="today-dot"></span>' : ''}
+          <span class="day-name">${DAY_NAMES[i]}</span>
+          <span class="day-date">${dateLabel}</span>
+        </div>
+        <span class="day-total">${total} kcal</span>
+      </div>
+      <div class="day-meals">`;
+
+    ['breakfast','lunch','dinner','snack'].forEach(slot => {
+      const m = MEAL_MAP[plan[slot]];
+      if (!m) return;
+      html += `<div class="day-meal">
+        <span class="day-meal-icon">${SLOT_ICONS[slot]}</span>
+        <span class="day-meal-name">${m.name}</span>
+        <span class="day-meal-kcal">${m.kcal}</span>
+      </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  document.getElementById('weekGrid').innerHTML = html;
+}
+
+// ─── LIBRARY RENDER ──────────────────────────────────────────────────────────
+let activeFilter = 'all';
+let searchQuery  = '';
+const CAT_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };
+
+function setFilter(cat, btn) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderLibrary();
+}
+
+function onSearch() {
+  searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+  renderLibrary();
+}
+
+function renderLibrary() {
+  const cats = ['breakfast','lunch','dinner','snack'];
+  let list = activeFilter === 'all' ? MEALS : MEALS.filter(m => m.cat === activeFilter);
+
+  if (searchQuery) {
+    list = list.filter(m =>
+      m.name.toLowerCase().includes(searchQuery) ||
+      (m.notes && m.notes.toLowerCase().includes(searchQuery))
+    );
+  }
+
+  let html = '';
+
+  if (!list.length) {
+    document.getElementById('libList').innerHTML =
+      `<div class="search-empty">No meals found for "${searchQuery}"</div>`;
+    return;
+  }
+
+  if (activeFilter === 'all' && !searchQuery) {
+    cats.forEach(cat => {
+      const items = list.filter(m => m.cat === cat);
+      if (!items.length) return;
+      html += `<div class="lib-cat-hdr">${CAT_LABELS[cat]}</div>`;
+      items.forEach(m => { html += entryHTML(m); });
+    });
+  } else if (activeFilter === 'all' && searchQuery) {
+    // When searching across all, show category label per item inline
+    list.forEach(m => { html += entryHTML(m, true); });
+  } else {
+    list.forEach(m => { html += entryHTML(m); });
+  }
+
+  document.getElementById('libList').innerHTML = html;
+}
+
+function entryHTML(m, showCat = false) {
+  const meta     = MEAL_META[m.id] || {};
+  const icon     = meta.icon ? `<span class="entry-icon">${meta.icon}</span>` : '';
+  const catLabel = showCat  ? `<span class="entry-cat-tag">${CAT_LABELS[m.cat]}</span>` : '';
+  const link     = meta.link
+    ? `<br><a class="recipe-link" href="${meta.link}" target="_blank" rel="noopener" onclick="event.stopPropagation()">→ View similar recipe</a>`
+    : '';
+  const hasBody  = m.notes || meta.link;
+  return `<div class="lib-entry" onclick="this.classList.toggle('open')">
+    <div class="lib-entry-top">
+      <span class="lib-entry-name">${icon}${catLabel}${m.name}</span>
+      <div class="lib-entry-right">
+        <span class="lib-entry-kcal">${m.kcal} kcal</span>
+        <span class="lib-entry-chevron">›</span>
+      </div>
+    </div>
+    ${hasBody ? `<div class="lib-entry-notes">${m.notes || ''}${link}</div>` : ''}
+  </div>`;
+}
+
+function toggleEntry(el) { el.classList.toggle('open'); }
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'meals') renderLibrary();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  document.getElementById('hdrDate').textContent =
+    new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  renderWeek();
+}
+
+init();
+</script>
+</body>
+</html>
